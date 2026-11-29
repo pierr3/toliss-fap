@@ -31,7 +31,7 @@
 namespace fs = std::filesystem;
 using fap_audio::Chime;
 
-#define FAP_VERSION "0.1.0"
+#define FAP_VERSION "0.1.1"
 #define DEVICE_ID "TOLISS_FAP"
 
 static const int kScreenW = 1100;
