@@ -48,11 +48,21 @@ function Test-Aircraft([string]$dir) {
 }
 
 if (-not $Aircraft) {
-    # try the usual Steam / default locations first
+    # X-Plane records every install it has run from in x-plane_install_12.txt; then try the
+    # usual Steam / default locations
+    $roots = @()
+    foreach ($f in "$env:LOCALAPPDATA\x-plane_install_12.txt", "$env:LOCALAPPDATA\x-plane_install_12_beta.txt") {
+        if ($env:LOCALAPPDATA -and (Test-Path -LiteralPath $f)) {
+            $roots += @(Get-Content -LiteralPath $f -ErrorAction SilentlyContinue | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+        }
+    }
+    $roots += "C:\Program Files (x86)\Steam\steamapps\common\X-Plane 12", "C:\X-Plane 12", "D:\X-Plane 12",
+              "D:\SteamLibrary\steamapps\common\X-Plane 12", "E:\SteamLibrary\steamapps\common\X-Plane 12"
     $guess = @()
-    foreach ($xp in "C:\Program Files (x86)\Steam\steamapps\common\X-Plane 12", "C:\X-Plane 12", "D:\X-Plane 12", "D:\SteamLibrary\steamapps\common\X-Plane 12", "E:\SteamLibrary\steamapps\common\X-Plane 12") {
-        $acDir = Join-Path $xp "Aircraft"
-        if (Test-Path -LiteralPath $acDir) {
+    foreach ($xp in $roots) {
+        # not Join-Path: Windows PowerShell throws DriveNotFound when the drive (e.g. E:) does not exist
+        $acDir = [IO.Path]::Combine($xp.TrimEnd('\', '/'), "Aircraft")
+        if (Test-Path -LiteralPath $acDir -ErrorAction SilentlyContinue) {
             $guess += Get-ChildItem -LiteralPath $acDir -Directory -Recurse -Depth 1 -ErrorAction SilentlyContinue |
                 Where-Object { $_.Name -like "ToLiss*" -and (Test-Aircraft $_.FullName) }
         }
